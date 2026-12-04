@@ -197,32 +197,12 @@ class ViewQueue(BasePage):
             selectors=[ViewQueueLocators.queues_status, ViewQueueLocators.queue_is_empty], timeout=self.timeout)
 
 
-class InsightLogin(BasePage):
-
-    def __init__(self, driver):
-        BasePage.__init__(self, driver)
-        url_manager = UrlManager()
-        self.page_url = url_manager.view_insight_all_schemas()
-
-    def submit_login(self, username, password):
-        self.wait_until_visible(LoginPageLocators.login_form)
-        if self.get_elements(LoginPageLocators.login_field):
-            self.get_element(LoginPageLocators.login_field).send_keys(username)
-            self.get_element(LoginPageLocators.password_field).send_keys(password)
-            self.get_element(LoginPageLocators.login_submit_button).click()
-        else:
-            self.get_element(LoginPageLocators.login_field_2sv).send_keys(username)
-            self.get_element(LoginPageLocators.password_field_2sv).send_keys(password)
-            self.get_element(LoginPageLocators.login_submit_button_2sv).click()
+class InsightSchemas(BasePage):
+    page_url = UrlManager().view_insight_all_schemas()
+    page_loaded_selector = InsightDeleteSchemaLocators.schema_list
 
 
-
-class InsightNewSchema(BasePage):
-
-    def __init__(self, driver):
-        BasePage.__init__(self, driver)
-        url_manager = UrlManager()
-        self.page_url = url_manager.view_insight_all_schemas()
+class InsightNewSchema(InsightSchemas):
 
     def wait_for_page_loaded(self):
         # `self.driver.find_elements` - used to catch pop_up window, which appears randomly for each user
@@ -278,15 +258,7 @@ class InsightNewObject(BasePage):
         self.wait_until_invisible(InsightNewObjectLocators.pop_up_after_create_object)
 
 
-class InsightDeleteSchema(BasePage):
-
-    def __init__(self, driver):
-        BasePage.__init__(self, driver)
-        url_manager = UrlManager()
-        self.page_url = url_manager.view_insight_all_schemas()
-
-    def wait_for_page_loaded(self):
-        self.wait_until_visible(InsightDeleteSchemaLocators.schema_list)
+class InsightDeleteSchema(InsightSchemas):
 
     def delete_new_schema(self, schema_name):
         new_schema_id = self.wait_until_visible(

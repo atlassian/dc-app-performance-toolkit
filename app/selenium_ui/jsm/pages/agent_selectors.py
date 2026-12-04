@@ -91,7 +91,6 @@ class LoginPageLocators:
     login_submit_button_2sv = (By.ID, 'login-button')
     system_dashboard = (By.ID, "dashboard")
     footer = (By.ID, 'footer-build-information')
-    login_form = (By.ID, "login-form")
 
 
 class DashboardLocators:
