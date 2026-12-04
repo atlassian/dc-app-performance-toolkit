@@ -46,8 +46,6 @@ class PopupLocators:
 
 class LoginPageLocators:
 
-    sidebar = (By.ID, "sidebar-container")
-
     # legacy login form
     login_button = (By.ID, "loginButton")
     login_username_field = (By.ID, "os_username")
@@ -107,7 +105,6 @@ class EditorLocators:
     tinymce_page_content_parahraph = (By.TAG_NAME, 'p')
 
     status_indicator = (By.CLASS_NAME, "status-indicator-message")
-    save_spinner = (By.ID, "rte-spinner")
 
 
 class LogoutLocators:

@@ -1,5 +1,8 @@
 import time
 
+from selenium.webdriver.support import expected_conditions as ec
+from selenium.webdriver.support.ui import WebDriverWait
+
 from selenium_ui.base_page import BasePage
 
 from selenium_ui.confluence.pages.selectors import UrlManager, LoginPageLocators, AllUpdatesLocators, PopupLocators,\
@@ -8,21 +11,21 @@ from selenium_ui.confluence.pages.selectors import UrlManager, LoginPageLocators
 
 class Login(BasePage):
     page_url = LoginPageLocators.login_page_url
-    page_loaded_selector = [LoginPageLocators.login_button, LoginPageLocators.login_button_2sv]
 
     def __init__(self, driver):
         super().__init__(driver)
         self.is_2sv_login = False
 
     def wait_for_page_loaded(self):
-        self.wait_until_visible(LoginPageLocators.sidebar)
-        if not self.get_elements(LoginPageLocators.login_button):
-            self.is_2sv_login = True
-            print("INFO: 2sv login form")
-            self.wait_until_visible(LoginPageLocators.login_username_field_2sv)
-        else:
-            print("INFO: legacy login form")
-            self.wait_until_visible(LoginPageLocators.login_username_field)
+        username_field = WebDriverWait(self.driver, self.timeout).until(
+            ec.any_of(
+                ec.visibility_of_element_located(LoginPageLocators.login_username_field),
+                ec.visibility_of_element_located(LoginPageLocators.login_username_field_2sv),
+            ),
+            message="Neither Confluence login form displayed a username field",
+        )
+
+        self.is_2sv_login = username_field.get_attribute("id") == LoginPageLocators.login_username_field_2sv[1]
 
     def set_credentials(self, username, password):
         if self.is_2sv_login:
@@ -179,12 +182,18 @@ class Editor(BasePage):
 
     def save_edited_page(self):
         self.get_element(EditorLocators.publish_button).click()
-        if self.get_elements(EditorLocators.confirm_publishing_button):
-            if self.get_element(EditorLocators.confirm_publishing_button).is_displayed():
-                self.get_element(EditorLocators.confirm_publishing_button).click()
-        self.wait_until_invisible(EditorLocators.save_spinner)
-        self.wait_until_any_ec_presented(selectors=[PageLocators.page_title,
-                                                    EditorLocators.confirm_publishing_button])
+
+        next_button = WebDriverWait(self.driver, self.timeout).until(
+            ec.any_of(
+                ec.element_to_be_clickable(EditorLocators.confirm_publishing_button),
+                ec.visibility_of_element_located(PageLocators.edit_page_button),
+            ),
+            message="Expected a publish confirmation or the published Confluence page",
+        )
+
+        if next_button.get_attribute("id") == EditorLocators.confirm_publishing_button[1]:
+            next_button.click()
+            self.wait_until_visible(PageLocators.edit_page_button)
 
 
 class AdminPage(BasePage):
