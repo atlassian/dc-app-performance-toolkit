@@ -15,7 +15,16 @@ class Login(BasePage):
         self.is_2sv_login = False
 
     def wait_for_page_loaded(self):
-        self.wait_until_visible(LoginPageLocators.sidebar)
+        # Wait for either login form to be present before detecting which one.
+        # NB: do not gate on #sidebar-container visibility - the new React login
+        # page (atlassian-authentication-plugin, Confluence 11.1.1+) renders an
+        # empty, non-visible #sidebar-container, which would time out here before
+        # the legacy/2sv detection below runs. Confluence 9.2 and 10.2 still ship
+        # the legacy form, so both paths must keep working.
+        self.wait_until_any_ec_presented([
+            LoginPageLocators.login_button,              # legacy form (9.2 / 10.2)
+            LoginPageLocators.login_username_field_2sv,  # new React form (11.1.1+)
+        ])
         if not self.get_elements(LoginPageLocators.login_button):
             self.is_2sv_login = True
             print("INFO: 2sv login form")
