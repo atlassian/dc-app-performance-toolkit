@@ -2,7 +2,7 @@ import random
 
 from selenium_ui.conftest import print_timing
 from selenium_ui.jsm.pages.agent_pages import Login, PopupManager, Logout, BrowseProjects, BrowseCustomers, \
-    ViewCustomerRequest, ViewQueue, Report, InsightLogin, InsightNewSchema, InsightNewObject, InsightDeleteSchema, \
+    ViewCustomerRequest, ViewQueue, Report, InsightSchemas, InsightNewSchema, InsightNewObject, InsightDeleteSchema, \
     InsightViewQueue, ViewIssueWithObject, InsightSearchByIql
 from util.api.jira_clients import JiraRestClient
 from util.conf import JSM_SETTINGS
@@ -256,14 +256,13 @@ def view_queues_small(webdriver, datasets):
     PopupManager(webdriver).dismiss_default_popup()
 
 
-def insight_main_page(webdriver, datasets):
-    view_insight_main_page = InsightLogin(webdriver)
+def insight_main_page(webdriver):
+    view_insight_main_page = InsightSchemas(webdriver)
 
     @print_timing("selenium_agent_insight_view_main_page")
     def measure():
         view_insight_main_page.go_to()
-        view_insight_main_page.submit_login(username=datasets['current_session']['agent_username'],
-                                            password=datasets['current_session']['agent_password'])
+        view_insight_main_page.wait_for_page_loaded()
 
     measure()
     PopupManager(webdriver).dismiss_default_popup()
