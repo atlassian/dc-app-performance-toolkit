@@ -284,23 +284,61 @@ def delete_hosted_zone_record_if_exists(aws_region, cluster_name):
             logging.error(f"Unexpected error occurs: {e}")
 
 
+def resources_in_vpc(client, operation, result_key, vpc_key, vpc_id):
+    return [
+        resource
+        for page in client.get_paginator(operation).paginate()
+        for resource in page[result_key]
+        if resource.get(vpc_key) == vpc_id
+    ]
+
+
 @retry()
 def delete_lb(aws_region, vpc_id):
-    elb_client = boto3.client('elb', region_name=aws_region)
-    try:
-        lb_names = [lb['LoadBalancerName']
-                    for lb in elb_client.describe_load_balancers()['LoadBalancerDescriptions']
-                    if lb['VPCId'] == vpc_id]
-    except exceptions.EndpointConnectionError as e:
-        logging.error(f"Could not connect to the ELBv2 endpoint URL: {e}")
-        return
-    if lb_names:
-        for lb_name in lb_names:
-            try:
-                logging.info(f"Deleting load balancer: {lb_name} for vpc id: {vpc_id}")
-                elb_client.delete_load_balancer(LoadBalancerName=lb_name)
-            except Boto3Error as e:
-                logging.error(f"Deleting load balancer {lb_name} failed with error: {e}")
+    classic = boto3.client('elb', region_name=aws_region)
+    classic_lbs = resources_in_vpc(classic, 'describe_load_balancers', 'LoadBalancerDescriptions', 'VPCId', vpc_id)
+
+    for lb in classic_lbs:
+        name = lb['LoadBalancerName']
+        logging.info(f"Deleting classic load balancer {name} in VPC {vpc_id}")
+        classic.delete_load_balancer(LoadBalancerName=name)
+
+    elbv2 = boto3.client('elbv2', region_name=aws_region)
+    load_balancers = resources_in_vpc(elbv2, 'describe_load_balancers', 'LoadBalancers', 'VpcId', vpc_id)
+
+    for lb in load_balancers:
+        arn = lb['LoadBalancerArn']
+        logging.info(f"Deleting load balancer {arn} in VPC {vpc_id}")
+        elbv2.delete_load_balancer(LoadBalancerArn=arn)
+
+    for lb in load_balancers:
+        elbv2.get_waiter('load_balancers_deleted').wait(LoadBalancerArns=[lb['LoadBalancerArn']])
+
+    target_groups = resources_in_vpc(elbv2, 'describe_target_groups', 'TargetGroups', 'VpcId', vpc_id)
+
+    for group in target_groups:
+        arn = group['TargetGroupArn']
+        logging.info(f"Deleting target group {arn} in VPC {vpc_id}")
+        elbv2.delete_target_group(TargetGroupArn=arn)
+
+    wait_for_nlb_interfaces(boto3.client('ec2', region_name=aws_region), vpc_id)
+
+
+def wait_for_nlb_interfaces(ec2, vpc_id):
+    # NLB interfaces can outlive the balancer, including on an orphan-VPC retry.
+    filters = [
+        {'Name': 'vpc-id', 'Values': [vpc_id]},
+        {'Name': 'interface-type', 'Values': ['network_load_balancer']},
+    ]
+
+    for _ in range(30):
+        if not ec2.describe_network_interfaces(Filters=filters, MaxResults=5)['NetworkInterfaces']:
+            return
+
+        logging.info(f"Waiting for AWS to release NLB interfaces in VPC {vpc_id}")
+        sleep(10)
+
+    raise TimeoutError(f"NLB interfaces still present in VPC {vpc_id}")
 
 
 def wait_for_nat_gateway_delete(ec2, nat_gateway_id):
