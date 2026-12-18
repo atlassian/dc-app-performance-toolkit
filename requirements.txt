@@ -5,7 +5,7 @@ locust==2.43.1
 selenium==4.54.0
 filelock==3.20.3
 packaging==25.0
-prettytable==3.17.0
+prettytable==3.19.0
 bzt==1.17.4
 urwid==3.0.2
 boto3==1.44.17
