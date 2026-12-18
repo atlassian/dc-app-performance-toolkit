@@ -126,7 +126,7 @@ modules:
       httpsampler.ignore_failed_embedded_resources: "true"
   selenium:
     chromedriver:
-      version: "159.0.8154.107" # Supports Chrome version 159. You can refer to https://googlechromelabs.github.io/chrome-for-testing
+      version: "159.0.8154.112" # Supports Chrome version 159. You can refer to https://googlechromelabs.github.io/chrome-for-testing
 reporting:
 - data-source: sample-labels
   module: junit-xml
