@@ -1,4 +1,4 @@
-matplotlib==3.10.8
+matplotlib==3.11.2
 pandas==2.3.3
 pytest==9.0.3
 locust==2.43.1
