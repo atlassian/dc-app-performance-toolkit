@@ -191,10 +191,10 @@ def uniq_user_id(server_url: str):
 
 def convert_to_sec(duration):
     seconds_per_unit = {"s": 1, "m": 60, "h": 3600, "d": 86400, "w": 604800}
-    duration = str(duration)
-    numbers = ''.join(filter(str.isdigit, duration))
-    units = ''.join(filter(str.isalpha, duration))
-    return int(numbers) * seconds_per_unit[units] if units in seconds_per_unit else int(numbers)
+    parts = re.findall(r'(\d+(?:\.\d+)?)\s*([a-zA-Z]*)', str(duration))
+    if not parts:
+        raise ValueError(f"Invalid duration: {duration}")
+    return int(sum(float(number) * seconds_per_unit.get(unit, 1) for number, unit in parts))
 
 
 def is_all_tests_successful(tests: dict):
